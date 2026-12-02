@@ -95,6 +95,9 @@ unity command run_tests
 - CI (`ci.yml`) gates on two things only: the formatter with `--verify-no-changes`, and player builds
   for macOS, iOS, Windows, Linux, Android. No test job — clean compile + green build is the real bar.
 - `run-demo.yml` exercises the demo-config path with the intentional faults on.
+  It runs the players on Windows, iOS and Android: on every build, and on a cron for main
+  (desktop every 10 minutes, mobile every 20). Pull request builds report to the test
+  project (`TEST_*` secrets); main reports to the demo org.
 
 ## Commit attribution
 
