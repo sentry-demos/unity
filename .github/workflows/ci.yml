@@ -425,7 +425,8 @@ jobs:
       platforms: windows
 
   # Still inside the workflow's license group, so a newer CI run cancels this one too.
-  # The players are uploaded by then, so the scheduled mobile demo carries on from them.
+  # On main the players are uploaded by then, so the scheduled mobile demo carries on from
+  # them. A cancelled pull request run loses its mobile demo: re-run the job.
   run-demo-mobile:
     name: Run Demo Mobile
     needs: [build-macos, build-linux]
