@@ -284,13 +284,19 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       # Redroid runs a real Android userspace in a container, which needs the binder
-      # kernel modules the stock runner image does not load.
+      # kernel module the stock runner image does not load. Older runner kernels ship it
+      # in a separate linux-modules-extra package; newer ones (7.0 azure) have no such
+      # package and carry their modules in linux-modules.
       - name: Start Redroid container
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y adb aapt "linux-modules-extra-$(uname -r)"
-          sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"
+          sudo apt-get install -y adb aapt
+          binder=(binder_linux devices="binder,hwbinder,vndbinder")
+          if ! sudo modprobe "${binder[@]}"; then
+            sudo apt-get install -y "linux-modules-extra-$(uname -r)"
+            sudo modprobe "${binder[@]}"
+          fi
           sudo modprobe ashmem_linux || true
           docker run -d --rm --privileged --name redroid -p 5555:5555 \
             redroid/redroid:13.0.0_64only-latest androidboot.redroid_gpu_mode=guest
