@@ -15,13 +15,13 @@ on:
         required: false
         type: string
       platforms:
-        description: 'Comma-separated platforms to run (windows, ios, android, linux, macos). Empty runs the default set.'
+        description: 'Platforms to run, comma-separated with no spaces, e.g. ios,android (windows, ios, android, linux, macos). Empty runs the default set.'
         required: false
         type: string
   workflow_dispatch:
     inputs:
       platforms:
-        description: 'Comma-separated platforms to run (windows, ios, android, linux, macos). Empty runs Windows, iOS and Android.'
+        description: 'Platforms to run, comma-separated with no spaces, e.g. ios,android (windows, ios, android, linux, macos). Empty runs Windows, iOS and Android.'
         required: false
         type: string
 
