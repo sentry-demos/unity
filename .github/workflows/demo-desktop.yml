@@ -1,0 +1,46 @@
+name: Run Demo Desktop
+
+# Runs the Windows, macOS and Linux demos on main's newest players. Every build also runs
+# them on the players it built (ci.yml); the steps for each platform live in the run-demo
+# action. Desktop runs are cheap and short, so they run twice as often as the mobile ones.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Run Demo Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/run-demo
+        with:
+          platform: windows
+          sentry-dsn: ${{ secrets.DSN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  macos:
+    name: Run Demo macOS
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/run-demo
+        with:
+          platform: macos
+          sentry-dsn: ${{ secrets.DSN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  linux:
+    name: Run Demo Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/run-demo
+        with:
+          platform: linux
+          sentry-dsn: ${{ secrets.DSN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,183 @@
+name: Run demo
+description: >-
+  Runs one platform's player with the demo faults on: finds and downloads the player,
+  starts it on the runner (an iOS simulator or a Redroid container for the mobile
+  players) and uploads the player log. The job picks the runner: windows-latest for
+  windows, macos-15 for macos and ios, ubuntu-latest for linux, ubuntu-24.04-arm for
+  android.
+
+inputs:
+  platform:
+    description: One of windows, macos, linux, ios, android.
+    required: true
+  build-run-id:
+    description: >-
+      Run ID of the build workflow that produced the player. Empty takes the newest
+      live player for the platform on main.
+    required: false
+    default: ''
+  sentry-dsn:
+    description: DSN the mobile players are started with. Desktop players carry it from the build.
+    required: true
+  github-token:
+    description: Token used to find and download the player artifact.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve player
+      id: player
+      shell: pwsh
+      env:
+        PLATFORM: ${{ inputs.platform }}
+        BUILD_RUN_ID: ${{ inputs.build-run-id }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPOSITORY: ${{ github.repository }}
+      run: |
+        $players = @{
+          windows = @{ artifact = 'SentaurSurvivors-StandaloneWindows64'; label = 'Windows'; log = 'desktop-player.log' }
+          macos   = @{ artifact = 'SentaurSurvivors-StandaloneOSX';       label = 'macOS';   log = 'desktop-player.log' }
+          linux   = @{ artifact = 'SentaurSurvivors-StandaloneLinux64';   label = 'Linux';   log = 'desktop-player.log' }
+          ios     = @{ artifact = 'SentaurSurvivors-iOS';                 label = 'iOS';     log = 'ios-player.log' }
+          android = @{ artifact = 'SentaurSurvivors-Android';             label = 'Android'; log = 'android-player.log' }
+        }
+        $player = $players[$env:PLATFORM]
+        if (-not $player) {
+          throw "Unknown platform '$env:PLATFORM': expected one of $($players.Keys -join ', ')."
+        }
+
+        $runId = $env:BUILD_RUN_ID
+        if ([string]::IsNullOrWhiteSpace($runId)) {
+          # Keyed off the artifact, not the run conclusion: a build run is marked failed
+          # when any platform fails, and each demo only needs its own player. Asking for
+          # a green run made this fall back to a months-old build whose artifact had a
+          # different internal layout.
+          $uri = "https://api.github.com/repos/$env:REPOSITORY/actions/artifacts" +
+            "?name=$($player.artifact)&per_page=100"
+          $found = Invoke-RestMethod -Uri $uri -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
+
+          # Newest first, so the first live main artifact wins.
+          $match = $found.artifacts |
+            Where-Object { -not $_.expired -and $_.workflow_run.head_branch -eq 'main' } |
+            Select-Object -First 1
+          if (-not $match) {
+            throw "No live '$($player.artifact)' artifact found on main to take the player from."
+          }
+
+          Write-Host "Using $($player.artifact) from run $($match.workflow_run.id) ($($match.created_at))."
+          $runId = $match.workflow_run.id
+        }
+
+        "artifact=$($player.artifact)" >> $env:GITHUB_OUTPUT
+        "label=$($player.label)" >> $env:GITHUB_OUTPUT
+        "log=$($player.log)" >> $env:GITHUB_OUTPUT
+        "run-id=$runId" >> $env:GITHUB_OUTPUT
+
+    - name: Check out app-runner
+      uses: actions/checkout@v4
+      with:
+        repository: getsentry/app-runner
+        ref: 8be06e220d490e527b810f6d073872025bf491b3
+        path: app-runner
+
+    - name: Download player
+      uses: actions/download-artifact@v4
+      with:
+        name: ${{ steps.player.outputs.artifact }}
+        path: ./build
+        github-token: ${{ inputs.github-token }}
+        repository: ${{ github.repository }}
+        run-id: ${{ steps.player.outputs.run-id }}
+
+    # The Apple players come as archives: upload-artifact drops the executable bit and
+    # flattens the symlinks a .app bundle needs to launch.
+    - name: Extract player
+      if: inputs.platform == 'macos' || inputs.platform == 'ios'
+      shell: bash
+      run: |
+        archive=$(find build -maxdepth 1 -name '*.tar.gz' -print -quit)
+        tar -xzf "$archive" -C build
+
+    # Redroid runs a real Android userspace in a container, which needs the binder kernel
+    # module the stock runner image does not load. Older runner kernels ship it in a
+    # separate linux-modules-extra package; newer ones (7.0 azure) have no such package
+    # and carry their modules in linux-modules.
+    - name: Start Redroid container
+      if: inputs.platform == 'android'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y adb aapt
+        binder=(binder_linux devices="binder,hwbinder,vndbinder")
+        if ! sudo modprobe "${binder[@]}"; then
+          sudo apt-get install -y "linux-modules-extra-$(uname -r)"
+          sudo modprobe "${binder[@]}"
+        fi
+        sudo modprobe ashmem_linux || true
+        docker run -d --rm --privileged --name redroid -p 5555:5555 \
+          redroid/redroid:13.0.0_64only-latest androidboot.redroid_gpu_mode=guest
+
+    - name: Wait for Redroid
+      if: inputs.platform == 'android'
+      shell: bash
+      env:
+        ANDROID_SERIAL: localhost:5555
+      run: |
+        for attempt in $(seq 1 60); do
+          adb connect localhost:5555 > /dev/null 2>&1 || true
+          if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+            exit 0
+          fi
+          printf 'Waiting for Redroid (%s/60)\n' "$attempt"
+          sleep 5
+        done
+
+        adb devices -l
+        docker logs redroid
+        exit 1
+
+    - name: Run Windows player
+      if: inputs.platform == 'windows'
+      shell: pwsh
+      run: |
+        $executable = './build/SentaurSurvivors.exe'
+        if (-not (Test-Path $executable)) {
+          throw "Windows executable not found: $executable"
+        }
+
+        ./.github/scripts/run-demo-desktop.ps1 -Platform Windows -ExecutablePath (Resolve-Path $executable).Path
+
+    - name: Run macOS player
+      if: inputs.platform == 'macos'
+      shell: pwsh
+      run: ./.github/scripts/run-demo-desktop.ps1 -Platform macOS -ExecutablePath ./build/SentaurSurvivors.app/Contents/MacOS/SentaurSurvivors
+
+    # The player needs a display server even though nothing watches it.
+    - name: Run Linux player
+      if: inputs.platform == 'linux'
+      shell: bash
+      run: xvfb-run pwsh -File .github/scripts/run-demo-desktop.ps1 -Platform Linux -ExecutablePath ./build/SentaurSurvivors
+
+    - name: Run iOS player
+      if: inputs.platform == 'ios'
+      shell: pwsh
+      env:
+        SENTRY_DSN: ${{ inputs.sentry-dsn }}
+      run: ./.github/scripts/run-demo-ios.ps1 -AppPath ./build/SentaurSurvivors.app -Dsn $env:SENTRY_DSN
+
+    - name: Run Android player
+      if: inputs.platform == 'android'
+      shell: pwsh
+      env:
+        ANDROID_SERIAL: localhost:5555
+        SENTRY_DSN: ${{ inputs.sentry-dsn }}
+      run: ./.github/scripts/run-demo-android.ps1 -ApkPath ./build/SentaurSurvivors.apk -Dsn $env:SENTRY_DSN
+
+    - name: Upload player log
+      if: always() && steps.player.outputs.label
+      uses: actions/upload-artifact@v4
+      with:
+        name: SentaurSurvivors-${{ steps.player.outputs.label }}-PlayerLog
+        path: ${{ steps.player.outputs.log }}
+        if-no-files-found: warn

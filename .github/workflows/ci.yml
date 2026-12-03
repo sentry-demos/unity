@@ -413,26 +413,84 @@ jobs:
           target: StandaloneLinux64
           save: true
 
-  # Each demo starts as soon as its players are built: Windows alongside the later
-  # builds, iOS and Android once the chain is through.
-  run-demo-windows:
-    name: Run Demo
+  # Each demo starts as soon as its own player is built: Windows alongside the later
+  # builds, macOS and iOS after the Apple build, Linux and Android at the end of the
+  # chain. The builds after Windows run even when an earlier one failed, so their demos
+  # check their own build's result rather than the whole chain's.
+  #
+  # Still inside the workflow's license group, so a newer CI run cancels these too. On
+  # main the players are uploaded by then, so the scheduled demos carry on from them. A
+  # cancelled pull request run loses its demos: re-run the jobs.
+  demo-windows:
+    name: Run Demo Windows
     needs: build-windows
-    uses: ./.github/workflows/run-demo.yml
-    secrets: inherit
-    with:
-      build-run-id: ${{ github.run_id }}
-      platforms: windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/run-demo
+        with:
+          platform: windows
+          build-run-id: ${{ github.run_id }}
+          sentry-dsn: ${{ github.event_name == 'pull_request' && secrets.TEST_DSN || secrets.DSN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
-  # Still inside the workflow's license group, so a newer CI run cancels this one too.
-  # On main the players are uploaded by then, so the scheduled mobile demo carries on from
-  # them. A cancelled pull request run loses its mobile demo: re-run the job.
-  run-demo-mobile:
-    name: Run Demo Mobile
-    needs: [build-macos, build-linux]
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/run-demo.yml
-    secrets: inherit
-    with:
-      build-run-id: ${{ github.run_id }}
-      platforms: ios,android
+  demo-macos:
+    name: Run Demo macOS
+    needs: build-macos
+    if: ${{ !cancelled() && needs.build-macos.result == 'success' }}
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/run-demo
+        with:
+          platform: macos
+          build-run-id: ${{ github.run_id }}
+          sentry-dsn: ${{ github.event_name == 'pull_request' && secrets.TEST_DSN || secrets.DSN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  demo-ios:
+    name: Run Demo iOS
+    needs: build-macos
+    if: ${{ !cancelled() && needs.build-macos.result == 'success' }}
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/run-demo
+        with:
+          platform: ios
+          build-run-id: ${{ github.run_id }}
+          sentry-dsn: ${{ github.event_name == 'pull_request' && secrets.TEST_DSN || secrets.DSN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  demo-linux:
+    name: Run Demo Linux
+    needs: build-linux
+    if: ${{ !cancelled() && needs.build-linux.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/run-demo
+        with:
+          platform: linux
+          build-run-id: ${{ github.run_id }}
+          sentry-dsn: ${{ github.event_name == 'pull_request' && secrets.TEST_DSN || secrets.DSN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  demo-android:
+    name: Run Demo Android
+    needs: build-linux
+    if: ${{ !cancelled() && needs.build-linux.result == 'success' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/run-demo
+        with:
+          platform: android
+          build-run-id: ${{ github.run_id }}
+          sentry-dsn: ${{ github.event_name == 'pull_request' && secrets.TEST_DSN || secrets.DSN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
