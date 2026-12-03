@@ -34,6 +34,10 @@ $session = Get-DeviceSession
 try {
     Install-DeviceApp -Path $AppPath
 
+    # The demo run ends at the native crash on game over, and on the simulator a game
+    # can last past app-runner's default 300 seconds: one was cut off at 1% health.
+    $session.Provider.Timeouts['run-timeout'] = 600
+
     $result = Invoke-DeviceApp -ExecutablePath $bundleId
     $result.Output | Tee-Object -FilePath ios-player.log
 

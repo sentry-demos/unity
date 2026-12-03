@@ -94,7 +94,11 @@ unity command run_tests
 - `dotnet format` can't see inactive `#if` branches; tidy those by hand.
 - CI (`ci.yml`) gates on two things only: the formatter with `--verify-no-changes`, and player builds
   for macOS, iOS, Windows, Linux, Android. No test job — clean compile + green build is the real bar.
-- `run-demo.yml` exercises the demo-config path with the intentional faults on.
+- The demo jobs exercise the demo-config path with the intentional faults on, one job per
+  platform (Windows, macOS, Linux, iOS, Android), each through the `run-demo` action.
+  `ci.yml` runs each right after its own build; `demo-desktop.yml` (every 10 minutes) and
+  `demo-mobile.yml` (every 20) run them on main's newest players. Pull request builds
+  report to the test project (`TEST_*` secrets); main reports to the demo org.
 
 ## Commit attribution
 
