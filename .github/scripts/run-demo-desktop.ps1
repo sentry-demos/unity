@@ -35,7 +35,10 @@ if ($Platform -eq 'Linux') {
 }
 
 $runner = $ExecutablePath
-$arguments = @('-demo', '-logFile', '-')
+# A fixed window rather than the build's full-screen default. On a 1080p display the
+# camera sees the whole spawn area, and the game's search for an off-screen spawn
+# point never ends: the macOS runner's player hung that way.
+$arguments = @('-demo', '-logFile', '-', '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720')
 
 if ([string]::IsNullOrEmpty($env:SENTRY_DSN)) {
     throw 'SENTRY_DSN is not set: the player would run with Sentry off.'
