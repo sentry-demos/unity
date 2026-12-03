@@ -4,7 +4,7 @@ description: >-
   starts it on the runner (an iOS simulator or a Redroid container for the mobile
   players) and uploads the player log. The job picks the runner: windows-latest for
   windows, macos-15 for macos and ios, ubuntu-latest for linux, ubuntu-24.04-arm for
-  android.
+  android. This is the one place the app-runner revision is pinned.
 
 inputs:
   platform:
