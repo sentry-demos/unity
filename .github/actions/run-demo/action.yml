@@ -17,7 +17,7 @@ inputs:
     required: false
     default: ''
   sentry-dsn:
-    description: DSN the mobile players are started with. Desktop players carry it from the build.
+    description: DSN the player reports to. Every player reads it at startup, none from the build.
     required: true
   github-token:
     description: Token used to find and download the player artifact.
@@ -140,6 +140,8 @@ runs:
     - name: Run Windows player
       if: inputs.platform == 'windows'
       shell: pwsh
+      env:
+        SENTRY_DSN: ${{ inputs.sentry-dsn }}
       run: |
         $executable = './build/SentaurSurvivors.exe'
         if (-not (Test-Path $executable)) {
@@ -151,12 +153,16 @@ runs:
     - name: Run macOS player
       if: inputs.platform == 'macos'
       shell: pwsh
+      env:
+        SENTRY_DSN: ${{ inputs.sentry-dsn }}
       run: ./.github/scripts/run-demo-desktop.ps1 -Platform macOS -ExecutablePath ./build/SentaurSurvivors.app/Contents/MacOS/SentaurSurvivors
 
     # The player needs a display server even though nothing watches it.
     - name: Run Linux player
       if: inputs.platform == 'linux'
       shell: bash
+      env:
+        SENTRY_DSN: ${{ inputs.sentry-dsn }}
       run: xvfb-run pwsh -File .github/scripts/run-demo-desktop.ps1 -Platform Linux -ExecutablePath ./build/SentaurSurvivors
 
     - name: Run iOS player

@@ -37,6 +37,15 @@ if ($Platform -eq 'Linux') {
 $runner = $ExecutablePath
 $arguments = @('-demo', '-logFile', '-')
 
+if ([string]::IsNullOrEmpty($env:SENTRY_DSN)) {
+    throw 'SENTRY_DSN is not set: the player would run with Sentry off.'
+}
+
+# app-runner hands the player's output back only once it exits, and forwards each
+# line through Write-Debug as it comes. Showing those lines keeps a player that
+# hangs from leaving an empty log behind.
+$global:DebugPreference = 'Continue'
+
 Connect-Device -Platform Local
 try {
     $result = Invoke-DeviceApp -ExecutablePath $runner -Arguments $arguments
