@@ -16,6 +16,7 @@ NOINLINE static char *open_score_buffer(void)
 
 // Calls a function before the bad write, so save_score_to_disk sets up a stack frame of
 // its own. Stack walks then keep its callers on every platform.
+// The Sentry projects' fingerprint rule matches this function's name (CONTRIBUTING.md).
 NOINLINE void save_score_to_disk(int score)
 {
     volatile char *buffer = open_score_buffer();
