@@ -36,7 +36,8 @@ crash can be demoed on a console build — which has no practical way to pass `-
 Each platform reports the `save_score_to_disk` crash with a different stack: the stack walkers
 and compilers keep different frames, and Windows adds a second exception with no game frames
 at all. Left to Sentry's default grouping, that is one issue per platform. A fingerprint rule
-in the Sentry project puts them all in one issue, which keeps the title of its first event:
+in the Sentry project puts them all in one issue. It sets no title, so the issue is titled after
+the crash as its most recent event reports it, and the title changes with the platform:
 
 ```
 # The demo's native crash (NativeSaver.c): one issue on every platform
