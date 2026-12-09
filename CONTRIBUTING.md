@@ -44,8 +44,9 @@ the crash as its most recent event reports it, and the title changes with the pl
 function:save_score_to_disk -> native-save-score-to-disk-crash
 ```
 
-It goes in the project's **Settings → Issue Grouping → Fingerprint Rules**, and is set on the
-project pull request builds report to. Set it on any other project the demo reports to. It is
+It goes in the project's **Settings → Issue Grouping → Fingerprint Rules**, and is set on both
+projects the demo reports to: the one main reports to and the one pull request builds report
+to. Set it on any new project the demo reports to. It is
 the only grouping setting the demo needs: everything else groups with a new Unity project's
 defaults, with no stack trace rules.
 **The rule matches the C function's name**: rename `save_score_to_disk` in
