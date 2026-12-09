@@ -44,7 +44,9 @@ function:save_score_to_disk -> native-save-score-to-disk-crash
 ```
 
 It goes in the project's **Settings → Issue Grouping → Fingerprint Rules**, and is set on the
-project pull request builds report to. Set it on any other project the demo reports to.
+project pull request builds report to. Set it on any other project the demo reports to. It is
+the only grouping setting the demo needs: everything else groups with a new Unity project's
+defaults, with no stack trace rules.
 **The rule matches the C function's name**: rename `save_score_to_disk` in
 [`NativeSaver.c`](Assets/Scripts/SceneManagers/NativeSaver.c) and you change the rule too,
 or the crash splits by platform again.
