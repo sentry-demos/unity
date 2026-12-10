@@ -31,6 +31,28 @@ crash can be demoed on a console build — which has no practical way to pass `-
 `SENTRY_DEMO`. The sequence is obscure enough that it cannot be entered by accident. Don't
 "fix" this by putting it behind `DemoConfiguration`.
 
+### The native crash is one issue on every platform
+
+Each platform reports the `save_score_to_disk` crash with a different stack: the stack walkers
+and compilers keep different frames, and Windows adds a second exception with no game frames
+at all. Left to Sentry's default grouping, that is one issue per platform. A fingerprint rule
+in the Sentry project puts them all in one issue. It sets no title, so the issue is titled after
+the crash as its most recent event reports it, and the title changes with the platform:
+
+```
+# The demo's native crash (NativeSaver.c): one issue on every platform
+function:save_score_to_disk -> native-save-score-to-disk-crash
+```
+
+It goes in the project's **Settings → Issue Grouping → Fingerprint Rules**, and is set on both
+projects the demo reports to: the one main reports to and the one pull request builds report
+to. Set it on any new project the demo reports to. It is
+the only grouping setting the demo needs: everything else groups with a new Unity project's
+defaults, with no stack trace rules.
+**The rule matches the C function's name**: rename `save_score_to_disk` in
+[`NativeSaver.c`](Assets/Scripts/SceneManagers/NativeSaver.c) and you change the rule too,
+or the crash splits by platform again.
+
 ## Coding Style
 
 We mostly follow [Google's C# style guide](https://google.github.io/styleguide/csharp-style.html), because it's the most concise guide, with 4-space indentation instead of 2.
