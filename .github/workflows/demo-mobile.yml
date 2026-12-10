@@ -1,0 +1,33 @@
+name: Run Demo Mobile
+
+# Runs the iOS and Android demos on main's newest players. Every build also runs them on
+# the players it built (ci.yml); the steps for each platform live in the run-demo action.
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ios:
+    name: Run Demo iOS
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/run-demo
+        with:
+          platform: ios
+          sentry-dsn: ${{ secrets.DSN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  android:
+    name: Run Demo Android
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/run-demo
+        with:
+          platform: android
+          sentry-dsn: ${{ secrets.DSN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
