@@ -14,11 +14,13 @@ by passing `-demo` on the command line or setting the `SENTRY_DEMO` environment
 variable, which is what CI's demo run does.
 
 `HangOnLevelUp` has a switch of its own: `-hang` or the `SENTRY_DEMO_HANG` environment
-variable turns on both it and `_enabled`. With it on, every level up re-routes the enemies on
-the main thread in `EnemyRouter`, which freezes the game for several seconds, long enough for
-Sentry's app-hang tracking to report it. `-demo` leaves it off so CI's demo runs don't hang.
-To see the hang as a flame graph, the game needs a sentry-unity build whose sentry-native has
-its app-hang flame graph mode turned on.
+variable turns on both it and `_enabled`. With it on, `EnemyRouter` gives each wave the shape
+of a game going wrong: the frame rate sags as enemies without a cached route pile up, every
+level up rebuilds the routes on the main thread and freezes the game for about 6 s, long
+enough for Sentry's app-hang tracking to report it, and the game runs smoothly again once the
+routes are cached. `-demo` leaves it off so CI's demo runs don't hang. To see the hang as a
+flame graph, the game needs a sentry-unity build whose sentry-native has its app-hang flame
+graph mode turned on.
 
 So the rule of thumb when you find something broken:
 

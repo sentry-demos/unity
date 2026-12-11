@@ -414,6 +414,12 @@ public class BattleSceneManager : MonoBehaviour
             _pickupSpawner.OnScreen
         );
 
+        if (_demoConfig != null && _demoConfig.HangOnLevelUp)
+        {
+            // INTENTIONAL: the slowdown during a wave, see EnemyRouter.
+            _enemySpawner.CheckStaleRoutes();
+        }
+
         if (!_isDeathEnemyPresent && (now - _gameStartTime > _tuning.DeathAppearanceTime))
         {
             _isDeathEnemyPresent = true;

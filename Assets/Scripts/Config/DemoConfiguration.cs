@@ -18,7 +18,7 @@ public class DemoConfiguration : ScriptableObject
     [SerializeField] private bool _crashOnGameOver;
 
     [Header("App Hang")]
-    [Tooltip("Stalls the main thread on every level up. Set by -hang or SENTRY_DEMO_HANG, not by -demo.")]
+    [Tooltip("Slows each wave down and freezes the main thread on every level up. Set by -hang or SENTRY_DEMO_HANG, not by -demo.")]
     [SerializeField] private bool _hangOnLevelUp;
 
     private bool _overridesApplied;
