@@ -135,13 +135,17 @@ public class EnemySpawner : MonoBehaviour
     }
 
     /// <summary>
-    /// INTENTIONAL: checks the enemies that have no cached route every frame, which slows the
-    /// game down as a wave grows. Only called when <see cref="DemoConfiguration.HangOnLevelUp"/>
+    /// INTENTIONAL: plans a route for every enemy with no cached route, every frame, which
+    /// slows the game down as a wave grows. Only called when <see cref="DemoConfiguration.HangOnLevelUp"/>
     /// is on.
     /// </summary>
     public void CheckStaleRoutes()
     {
-        EnemyRouter.CheckStaleRoutes(_enemiesParentTransform, Player.Instance.transform.position);
+        EnemyRouter.CheckStaleRoutes(
+            _enemiesParentTransform,
+            _spawnArea.WorldBounds(),
+            Player.Instance.transform.position
+        );
     }
 
     private void SpawnLinearWave(int count, LinearEnemy.Direction direction)

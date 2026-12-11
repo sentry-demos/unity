@@ -14,9 +14,9 @@ using Debug = UnityEngine.Debug;
 /// cached until the next level up. Three mistakes a real game makes give the run its shape:
 /// </para>
 /// <list type="bullet">
-/// <item>During a wave, an enemy with no cached route checks its line of sight to the player
-/// every frame and never stores the answer. Each new spawn adds to every frame's work, so the
-/// frame rate sags as the wave goes on.</item>
+/// <item>During a wave, an enemy with no cached route plans one every frame and never stores
+/// it. Each new spawn adds a route search to every frame, so the frame rate sags as the wave
+/// goes on.</item>
 /// <item>At level up, the router rebuilds everything: it samples the obstacles, plans a route
 /// for every enemy and ranks them by threat. Each stage is an anytime job that does its work
 /// once, then keeps refining until its time budget runs out. The budgets were meant for a
@@ -37,7 +37,7 @@ public static class EnemyRouter
 
     private const float DiagonalCost = 1.41421356f;
 
-    // Points sampled along each line-of-sight check during a wave.
+    // Points sampled along each line-of-sight check.
     private const int LineOfSightSteps = 64;
 
     // How far from the player the approach points of the route stage lie.
@@ -53,15 +53,24 @@ public static class EnemyRouter
     // Each enemy's route, as grid cells from the player back to the enemy.
     private static readonly Dictionary<Transform, List<int>> RouteCache = new();
 
+    // The obstacle map of the last rebuild, which the routes of a wave are planned on.
+    private static bool[] _obstacleMap;
+
     private static readonly Collider2D[] Neighbours = new Collider2D[64];
 
     /// <summary>
-    /// Every frame of a wave: checks the line of sight of each enemy that has no cached route.
+    /// Every frame of a wave: plans a route for each enemy that has no cached route, and drops it.
     /// </summary>
-    public static void CheckStaleRoutes(Transform enemies, Vector2 target)
+    public static void CheckStaleRoutes(Transform enemies, Bounds area, Vector2 target)
     {
         var stopwatch = Stopwatch.StartNew();
         var stale = 0;
+
+        if (_obstacleMap == null)
+        {
+            _obstacleMap = new bool[GridSide * GridSide];
+            SampleObstacles(area, _obstacleMap, 0);
+        }
 
         foreach (Transform enemy in enemies)
         {
@@ -71,7 +80,7 @@ public static class EnemyRouter
             }
 
             stale++;
-            HasLineOfSight(enemy.position, target);
+            PlanRoute(area, _obstacleMap, enemy.position, target, out _);
         }
 
         if (Time.frameCount % 300 == 0)
@@ -96,8 +105,8 @@ public static class EnemyRouter
 
         RouteCache.Clear();
 
-        var blocked = RebuildObstacleMap(area);
-        var routes = RerouteAll(alive, area, blocked, target);
+        _obstacleMap = RebuildObstacleMap(area);
+        var routes = RerouteAll(alive, area, _obstacleMap, target);
         var rankings = RankThreats(alive, target);
 
         Debug.Log(
