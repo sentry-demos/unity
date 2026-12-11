@@ -18,8 +18,7 @@ public class SpawnArea : MonoBehaviour
     /// <summary>A random position anywhere within the spawn area.</summary>
     public Vector3 RandomPoint()
     {
-        var rectTransform = _spawnPlane.GetComponent<RectTransform>();
-        var worldBounds = new Bounds(rectTransform.position, rectTransform.rect.size);
+        var worldBounds = WorldBounds();
 
         return new Vector3(
             Random.Range(worldBounds.min.x, worldBounds.max.x),
@@ -43,6 +42,13 @@ public class SpawnArea : MonoBehaviour
         } while (viewportBounds.Contains(point));
 
         return point;
+    }
+
+    /// <summary>The spawn area as a bounding box in world space.</summary>
+    public Bounds WorldBounds()
+    {
+        var rectTransform = _spawnPlane.GetComponent<RectTransform>();
+        return new Bounds(rectTransform.position, rectTransform.rect.size);
     }
 
     /// <summary>The camera viewport as a bounding box in world space.</summary>

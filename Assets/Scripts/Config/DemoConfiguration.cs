@@ -17,6 +17,10 @@ public class DemoConfiguration : ScriptableObject
     [SerializeField] private bool _fetchUpgradeFromServer;
     [SerializeField] private bool _crashOnGameOver;
 
+    [Header("App Hang")]
+    [Tooltip("Stalls the main thread on every level up. Set by -hang or SENTRY_DEMO_HANG, not by -demo.")]
+    [SerializeField] private bool _hangOnLevelUp;
+
     private bool _overridesApplied;
 
     public bool Enabled => _enabled;
@@ -27,6 +31,7 @@ public class DemoConfiguration : ScriptableObject
     public bool NotHotDogParticleEffect => _enabled && _notHotDogParticleEffect;
     public bool FetchUpgradeFromServer => _enabled && _fetchUpgradeFromServer;
     public bool CrashOnGameOver => _enabled && _crashOnGameOver;
+    public bool HangOnLevelUp => _enabled && _hangOnLevelUp;
 
     public void ApplyRuntimeOverrides()
     {
@@ -49,6 +54,16 @@ public class DemoConfiguration : ScriptableObject
             _crashOnGameOver = true;
             _notHotDogParticleEffect = true;
             _fetchUpgradeFromServer = true;
+        }
+
+        // Its own switch rather than part of -demo: a hang of several seconds on every level
+        // up would change what each CI demo run sends and how long it takes.
+        var hangFromEnvironment = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SENTRY_DEMO_HANG"));
+
+        if (ArgumentReader.HasCommandLineFlag("hang") || hangFromEnvironment)
+        {
+            _enabled = true;
+            _hangOnLevelUp = true;
         }
     }
 
