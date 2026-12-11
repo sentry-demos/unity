@@ -23,7 +23,7 @@ using Debug = UnityEngine.Debug;
 public static class EnemyRouter
 {
     // Cells per side of the routing grid.
-    private const int GridSide = 128;
+    private const int GridSide = 192;
 
     private const float DiagonalCost = 1.41421356f;
 
