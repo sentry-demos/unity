@@ -34,6 +34,8 @@ namespace Editor
             {
                 // CI runs the demo on a simulator.
                 PlayerSettings.iOS.sdkVersion = iOSSdkVersion.SimulatorSDK;
+                // The macOS runners are Apple silicon: an x86_64 player would run under Rosetta.
+                PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
             }
 
             if (target == BuildTarget.StandaloneLinux64)

@@ -7,6 +7,19 @@ public class SentryOptionConfiguration : SentryOptionsConfiguration
     {
         Debug.Log("Calling into the 'Configure' callback.");
 
+        // The Linux demo runs on CI machines without a GPU, where drawing the first battle frames in
+        // software stalls the main thread past the hang timeout on every run. Those hangs say nothing
+        // about the game, so Linux players don't track app hangs.
+        if (Application.platform == RuntimePlatform.LinuxPlayer)
+        {
+            Debug.Log("Disabling app hang tracking on Linux.");
+            options.EnableAppHangTracking = false;
+#pragma warning disable CS0618 // Both are obsolete, but either one still turns hang tracking on.
+            options.Experimental.EnableNativeAppHangTracking = false;
+            options.DisableAnrIntegration();
+#pragma warning restore CS0618
+        }
+
         if (!string.IsNullOrEmpty(options.Dsn))
         {
             Debug.Log("The 'DSN' is already set.");
