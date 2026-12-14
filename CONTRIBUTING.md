@@ -13,6 +13,15 @@ switch. `Assets/Resources/DemoConfig.asset` ships with every flag off; they're t
 by passing `-demo` on the command line or setting the `SENTRY_DEMO` environment
 variable, which is what CI's demo run does.
 
+`HangOnLevelUp` has a switch of its own: `-hang` or the `SENTRY_DEMO_HANG` environment
+variable turns on both it and `_enabled`. With it on, `EnemyRouter` gives each wave the shape
+of a game going wrong: the frame rate sags as enemies without a cached route pile up, every
+level up rebuilds the routes on the main thread and freezes the game for about 6 s, long
+enough for Sentry's app-hang tracking to report it, and the game runs smoothly again once the
+routes are cached. `-demo` leaves it off so CI's demo runs don't hang. To see the hang as a
+flame graph, the game needs a sentry-unity build whose sentry-native has its app-hang flame
+graph mode turned on.
+
 So the rule of thumb when you find something broken:
 
 * **Reachable with the demo config off?** Real bug affecting real players — fix it.
@@ -20,8 +29,8 @@ So the rule of thumb when you find something broken:
   alone. If the intent isn't obvious from the surrounding code, add a comment saying so.
 
 Current examples of the second kind: the server-upgrade fetch in `LevelUpUI`, the
-unguarded asset-bundle download in `NotHotDockPickupEffect`, and the native crash in
-`BattleSceneManager.SaveScoreToDisk`.
+unguarded asset-bundle download in `NotHotDockPickupEffect`, the native crash in
+`BattleSceneManager.SaveScoreToDisk`, and the slow enemy routing in `EnemyRouter`.
 
 One fault is deliberately **not** gated: the d-pad force-crash in
 `BattleSceneManager.CheckForceCrash` — Up Up Down Down Left Right Left Right, with a 2s

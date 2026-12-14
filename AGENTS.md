@@ -7,6 +7,7 @@ Sentry-themed Vampire Survivors clone. Unity **6000.5.10f1** (pinned in
 
 - **Some bugs here are on purpose** — Sentry demo faults gated behind `DemoConfiguration`
   (`Assets/Scripts/Config/DemoConfiguration.cs`), live only with `-demo` or `SENTRY_DEMO`.
+  The level-up hang (`EnemyRouter`) has its own switch, `-hang` or `SENTRY_DEMO_HANG`.
 - Reachable with the demo config **off** → real bug, fix it. **On** only → instrumentation, leave it.
 - **One deliberate exception:** the d-pad force-crash (Up Up Down Down Left Right Left Right,
   `BattleSceneManager.CheckForceCrash`) is ungated on purpose. It fires the same native

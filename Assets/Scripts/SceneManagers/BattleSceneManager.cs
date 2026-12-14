@@ -414,6 +414,12 @@ public class BattleSceneManager : MonoBehaviour
             _pickupSpawner.OnScreen
         );
 
+        if (_demoConfig != null && _demoConfig.HangOnLevelUp)
+        {
+            // INTENTIONAL: the slowdown during a wave, see EnemyRouter.
+            _enemySpawner.CheckStaleRoutes();
+        }
+
         if (!_isDeathEnemyPresent && (now - _gameStartTime > _tuning.DeathAppearanceTime))
         {
             _isDeathEnemyPresent = true;
@@ -479,6 +485,12 @@ public class BattleSceneManager : MonoBehaviour
 
             // reset xp bar to 0 after leveling up
             _hud.SetXp(0);
+
+            if (_demoConfig != null && _demoConfig.HangOnLevelUp)
+            {
+                // INTENTIONAL: the app hang, see EnemyRouter.
+                _enemySpawner.RerouteEnemies();
+            }
 
             _levelUpUI.SetActive(true);
         }

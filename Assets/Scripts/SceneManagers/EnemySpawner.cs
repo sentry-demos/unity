@@ -121,6 +121,33 @@ public class EnemySpawner : MonoBehaviour
         death.transform.position = _spawnArea.RandomPointOutsideViewport();
     }
 
+    /// <summary>
+    /// INTENTIONAL: rebuilds every enemy's route to the player on the main thread, which
+    /// hangs the game. Only called when <see cref="DemoConfiguration.HangOnLevelUp"/> is on.
+    /// </summary>
+    public void RerouteEnemies()
+    {
+        EnemyRouter.Rebuild(
+            _enemiesParentTransform,
+            _spawnArea.WorldBounds(),
+            Player.Instance.transform.position
+        );
+    }
+
+    /// <summary>
+    /// INTENTIONAL: plans a route for every enemy with no cached route, every frame, which
+    /// slows the game down as a wave grows. Only called when <see cref="DemoConfiguration.HangOnLevelUp"/>
+    /// is on.
+    /// </summary>
+    public void CheckStaleRoutes()
+    {
+        EnemyRouter.CheckStaleRoutes(
+            _enemiesParentTransform,
+            _spawnArea.WorldBounds(),
+            Player.Instance.transform.position
+        );
+    }
+
     private void SpawnLinearWave(int count, LinearEnemy.Direction direction)
     {
         GameMetrics.Count(
